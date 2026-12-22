@@ -6,7 +6,7 @@ A college research project on named entity recognition in Odia clinical text.
 
 The annotation lab supports manual span edits, exact dictionary matching, BIO import, undo and redo, BIO export and JSON export. JSON character offsets are JavaScript UTF-16 offsets with an exclusive end. BIO imports expect a single token and tag on each nonempty line with punctuation split into separate tokens. The lab keeps edits in memory. Export before leaving. The vocabulary and sample notes are illustrative. No model checkpoint or clinical data ships in this demo.
 
-The team report from June 2025 describes 6,980 sentences and 87,517 tokens, seven entity types plus Outside, and the strongest reported scores for XLM-RoBERTa-large (0.93 precision, 0.85 recall and 0.89 F1). Aprameya Pattnaik conducted the literature survey and documented the methods and findings.
+The team report from June 2025 describes 6,980 sentences and 87,517 tokens, seven entity types plus Outside, and the strongest reported scores for XLM-RoBERTa-large (0.93 precision, 0.85 recall and 0.89 F1).
 
 The file `src/results.json` contains the saved training table, token report and label counts from the separately supplied MuRIL notebook. The notebook split was 5,508 / 689 / 689 sentences for training, validation and test. Its peak validation F1 was 0.927713. The test classification report records token accuracy 0.9155 and weighted token F1 0.9131 including the outside tag. These are different measures. The source files do not explain the different corpus counts.
 
