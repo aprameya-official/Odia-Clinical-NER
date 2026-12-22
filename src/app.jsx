@@ -8,6 +8,7 @@ import {
   Download,
   ArrowUpRight,
   Undo2,
+  Redo2,
   BookOpen,
   Braces,
   Highlighter,
@@ -111,6 +112,7 @@ function App() {
     [modal, setModal] = useState(""),
     [selection, pick] = useState(null),
     [history, setHistory] = useState([]),
+    [future, setFuture] = useState([]),
     [format, setFormat] = useState("text"),
     [error, warn] = useState(""),
     [last, notify] = useState("");
@@ -125,12 +127,16 @@ function App() {
     pick(null);
     warn("");
   };
-  function load(next) {
+  function display(next) {
     setDoc(next);
-    setHistory((h) => [...h.slice(-19), doc]);
     setMode(0);
     setFilter("");
     close();
+  }
+  function load(next) {
+    setHistory((h) => [...h.slice(-19), doc]);
+    setFuture([]);
+    display(next);
   }
   const tag = (s, type) => {
     load({ ...doc, spans: change(spans, s.from, s.to, type) });
@@ -246,13 +252,13 @@ function App() {
         <section class="hero">
           <div>
             <p class="eyebrow">
-              Clinical NLP <i /> Odia language
+              College project <i /> Clinical NLP
             </p>
             <h1>{views[view]}</h1>
             <p>
               {
                 [
-                  "Identify and label clinical entities in Odia text.",
+                  "Review dictionary suggestions and label clinical terms in Odia text.",
                   "Explore the team’s findings and the separate MuRIL training run.",
                   "Explore the corpus and the seven entity types used for annotation.",
                 ][view]
@@ -285,13 +291,25 @@ function App() {
                   aria-label="Undo last change"
                   disabled={!history.length}
                   onClick={() => {
-                    setDoc(history.at(-1));
+                    setFuture([...future, doc]);
                     setHistory(history.slice(0, -1));
-                    setFilter("");
-                    setMode(0);
+                    display(history.at(-1));
                   }}
                 >
                   <Undo2 />
+                </button>
+                <button
+                  class="square"
+                  title="Redo last change"
+                  aria-label="Redo last change"
+                  disabled={!future.length}
+                  onClick={() => {
+                    setHistory([...history, doc]);
+                    setFuture(future.slice(0, -1));
+                    display(future.at(-1));
+                  }}
+                >
+                  <Redo2 />
                 </button>
                 <button
                   class="btn primary"
@@ -449,7 +467,7 @@ function App() {
           <Dataset />
         )}
         <footer class="between wrap">
-          <span>Odia Clinical NER · Research project</span>
+          <span>Odia Clinical NER · College project</span>
           <button onClick={() => setModal("Project notes")}>
             About the team <ArrowUpRight />
           </button>
@@ -633,10 +651,17 @@ function App() {
               <p class="sub">
                 This interactive companion uses fictional examples and editable
                 dictionary matches. Results are transcribed from the project
-                report and the separate Colab notebook. This is a research
-                demonstration for annotation, not a clinical tool.
+                report and the separate Colab notebook. Use fictional text only.
               </p>
               <div class="actions">
+                <a
+                  class="btn source"
+                  href="https://github.com/aprameya-official/Odia-Clinical-NER"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub <ArrowUpRight />
+                </a>
                 <button
                   class="btn primary"
                   onClick={() => {

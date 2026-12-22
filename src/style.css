@@ -762,3 +762,23 @@ th {
     margin: 0;
   }
 }
+
+.source {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--accent);
+}
+@media (max-width: 365px) {
+  .toolbar .primary svg:last-child {
+    display: none;
+  }
+  .toolbar .row {
+    gap: 4px;
+  }
+  .toolbar .primary {
+    padding-inline: 8px;
+  }
+}
