@@ -32,13 +32,17 @@ import {
   kinds,
   samples,
   tokenize,
-  suggest,
+
   change,
   bio,
   readBio,
   readJson,
   writeBio,
 } from "./entities.mjs";
+import { assist } from "./tagger.mjs";
+import weights from "./weights.json";
+import {useVisitor} from "./visitor.jsx";
+const suggest=(tokens)=>assist(tokens,weights);
 import results from "./results.json";
 import "./style.css";
 const views = ["Annotation lab", "Model results", "Dataset"];
@@ -118,7 +122,25 @@ function App() {
     [format, setFormat] = useState("text"),
     [error, warn] = useState(""),
     [last, notify] = useState("");
+  const {data,write,refresh,busy,ready,error:syncError}=useVisitor()
+  const docs=data??[]
   const timer = useRef(null);
+  async function persist(title){
+    const clean=title.trim();
+    if(!clean)return warn("Enter a title.");
+    const previous=docs.find(d=>d.name===clean);
+    if(previous&&!confirm("Replace the saved copy of "+clean+" with this draft?"))return;
+    try{
+      const next={name:clean,text,spans};
+      await write([next,...docs.filter(d=>d.name!==clean)]);
+      setDoc(next);close();notify("Document saved");
+      clearTimeout(timer.current);timer.current=setTimeout(()=>notify(""),2600);
+    }catch(e){warn(e.message)}
+  }
+  async function removeDocument(name){
+    if(!confirm("Remove "+name+" from your visitor library?"))return;
+    try{await write(docs.filter(d=>d.name!==name));warn("")}catch(e){warn(e.message)}
+  }
   const { text, name, spans } = doc;
   const tokens = useMemo(() => tokenize(text), [text]);
   const rows = useMemo(() => bio(tokens, spans), [tokens, spans]);
@@ -251,7 +273,7 @@ function App() {
             <p>
               {
                 [
-                  "Review dictionary suggestions and label clinical terms in Odia text.",
+                  "Review model suggestions and label clinical terms in Odia text.",
                   "Explore the team’s findings and the separate MuRIL training run.",
                   "Explore the corpus and the seven entity types used for annotation.",
                 ][view]
@@ -262,6 +284,12 @@ function App() {
         </section>
         {view === 0 ? (
           <>
+            <div class="doc-tools">
+              <button class="btn" onClick={()=>setModal("My documents")}><Database/>My documents</button>
+              <button class="btn primary" onClick={()=>setModal("Save document")}>Save document</button>
+              <small>{busy?"Saving…":!ready?"Connecting…":"Saved notes stay in this browser’s library for 30 days."}</small>
+            </div>
+            {syncError&&<p role="alert">{syncError} <button class="btn" onClick={refresh}>Refresh</button></p>}
             <div class="toolbar between wrap">
               <div class="row wrap">
                 <button
@@ -322,7 +350,7 @@ function App() {
                     <small class="hint">
                       {name.startsWith("Imported")
                         ? "Imported annotations"
-                        : "Dictionary-assisted labels"}
+                        : "Context model + vocabulary"}
                     </small>
                   </div>
                   <div class="seg">
@@ -449,8 +477,8 @@ function App() {
             <aside class="foot row">
               <Info size={17} />
               <p>
-                Suggestions use a small local dictionary. Select a highlight to
-                edit it. No trained model runs here. Use fictional text only.
+                A local sequence model trained on synthetic examples supplements vocabulary matches.
+                Review every suggestion. Use fictional text only. Save your edits to the library or export a file.
               </p>
             </aside>
           </>
@@ -473,6 +501,19 @@ function App() {
       )}
       {modal && (
         <Modal key={modal} title={modal} close={close}>
+          {modal==="Save document"&&<form onSubmit={e=>{e.preventDefault();persist(e.currentTarget.elements.title.value)}}>
+            <label>Document title<input required maxLength={80} name="title" defaultValue={name}/></label>
+            <p class="sub">Saves text and labels in your visitor library. Only use fictional notes.</p>
+            {error&&<p role="alert">{error}</p>}
+            <div class="actions"><button type="button" class="btn" onClick={close}>Cancel</button><button disabled={busy||!ready} class="btn primary">{busy?"Saving…":"Save to library"}</button></div></form>}
+          {modal==="My documents"&&<>
+           {!docs.length&&<p>No saved notes yet. Use Save document to add one.</p>}
+           {docs.map(d=><div class="doc-item" key={d.name}>
+             <button class="example" onClick={()=>load(d)}><span><b>{d.name}</b><small>{d.spans.length} labels</small></span></button>
+             <button class="btn" aria-label={"Delete "+d.name} disabled={busy||!ready} onClick={()=>removeDocument(d.name)}><Trash2/></button>
+           </div>)}
+           {error&&<p role="alert">{error}</p>}
+          </>}
           {modal === "Choose an example" && (
             <>
               {samples.map(([t, ex], i) => (
@@ -545,7 +586,7 @@ function App() {
                 />
               </label>
               <small>
-                Text stays in this tab. Do not use real patient data.
+                Labels are predicted on this device. Only saved documents are sent to the server. Do not enter real patient data.
               </small>
               {error && (
                 <p role="alert" class="error">
@@ -657,7 +698,7 @@ function App() {
               </p>
               <p class="sub">
                 This interactive companion uses fictional examples and editable
-                dictionary matches. Results are transcribed from the project
+                model suggestions. Research results are transcribed from the project
                 report and the separate Colab notebook. Use fictional text only.
               </p>
               <div class="actions">

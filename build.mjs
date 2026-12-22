@@ -37,3 +37,7 @@ await build({
   target: "es2020",
   external: ["*.woff2"],
 }).catch(() => process.exit(1));
+
+// Visitor API for standalone deployments of the dist directory.
+await build({entryPoints:['api/workspace.mjs'],bundle:true,format:'esm',platform:'node',target:'node22',external:['@vercel/blob'],outfile:'dist/api/workspace.mjs'})
+fs.writeFileSync('dist/package.json',JSON.stringify({private:true,type:'module',dependencies:{'@vercel/blob':JSON.parse(fs.readFileSync('package.json')).dependencies['@vercel/blob']}}))
