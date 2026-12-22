@@ -36,6 +36,8 @@ import {
   change,
   bio,
   readBio,
+  readJson,
+  writeBio,
 } from "./entities.mjs";
 import results from "./results.json";
 import "./style.css";
@@ -127,16 +129,18 @@ function App() {
     pick(null);
     warn("");
   };
-  function display(next) {
+  function display(next, keepView = false) {
     setDoc(next);
-    setMode(0);
-    setFilter("");
+    if (!keepView) {
+      setMode(0);
+      setFilter("");
+    }
     close();
   }
   function load(next) {
     setHistory((h) => [...h.slice(-19), doc]);
     setFuture([]);
-    display(next);
+    display(next, doc.text === next.text);
   }
   const tag = (s, type) => {
     load({ ...doc, spans: change(spans, s.from, s.to, type) });
@@ -153,16 +157,15 @@ function App() {
     setView(i);
     window.scrollTo(0, 0);
   };
-  function submit(e) {
-    e.preventDefault();
-    const raw = new FormData(e.currentTarget).get("text").trim();
+  function importText(value, format) {
+    const raw = value.trim();
     if (!raw) return warn("Add text to continue.");
     try {
       const obj =
-        format === "bio"
+        format === "json" ? readJson(raw) : format === "bio"
           ? readBio(raw)
           : { text: raw, spans: suggest(tokenize(raw)) };
-      load({ ...obj, name: format === "bio" ? "Imported BIO" : "Custom text" });
+      load({ ...obj, name: format === "text" ? "Custom text" : "Imported " + format.toUpperCase() });
     } catch (err) {
       warn(err.message);
     }
@@ -184,17 +187,7 @@ function App() {
             null,
             2,
           )
-        : rows
-            .map(
-              (t, i) =>
-                (i && text.slice(rows[i - 1].end, t.start).includes("\n")
-                  ? "\n"
-                  : "") +
-                t.word +
-                " " +
-                t.tag,
-            )
-            .join("\n") + "\n";
+        : writeBio(text, rows);
     download(
       "odia-annotation." + fmt,
       data,
@@ -293,7 +286,7 @@ function App() {
                   onClick={() => {
                     setFuture([...future, doc]);
                     setHistory(history.slice(0, -1));
-                    display(history.at(-1));
+                    display(history.at(-1), doc.text === history.at(-1).text);
                   }}
                 >
                   <Undo2 />
@@ -306,7 +299,7 @@ function App() {
                   onClick={() => {
                     setHistory([...history, doc]);
                     setFuture(future.slice(0, -1));
-                    display(future.at(-1));
+                    display(future.at(-1), doc.text === future.at(-1).text);
                   }}
                 >
                   <Redo2 />
@@ -327,7 +320,7 @@ function App() {
                   <div>
                     <h2>Clinical text</h2>
                     <small class="hint">
-                      {name === "Imported BIO"
+                      {name.startsWith("Imported")
                         ? "Imported annotations"
                         : "Dictionary-assisted labels"}
                     </small>
@@ -335,7 +328,7 @@ function App() {
                   <div class="seg">
                     {["Highlights", "BIO tags"].map((m, i) => (
                       <button
-                        class={mode === i ? "pressed" : ""}
+                        aria-pressed={mode === i} class={mode === i ? "pressed" : ""}
                         onClick={() => setMode(i)}
                       >
                         {i ? <Braces /> : <Highlighter />}
@@ -498,36 +491,56 @@ function App() {
             </>
           )}
           {modal === "Add text" && (
-            <form onSubmit={submit}>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              importText(new FormData(e.currentTarget).get("text"), format);
+            }}>
+              <label class="import-file">
+                Open a saved annotation file
+                <input type="file" accept=".json,.bio,.txt" onChange={async (e) => {
+                  const input = e.currentTarget;
+                  const file = input.files[0];
+                  if (!file) return;
+                  input.value = "";
+                  if (file.size > 2000000) return warn("Choose a file under 2 MB.");
+                  try {
+                    const value = await file.text();
+                    if (input.isConnected) importText(value, /\.json$/i.test(file.name) ? "json" : "bio");
+                  } catch {
+                    warn("Could not open the file. Try pasting the contents.");
+                  }
+                }} />
+                <small>JSON or BIO · up to 2 MB</small>
+              </label>
               <div class="seg">
-                {["text", "bio"].map((f) => (
+                {["text", "bio", "json"].map((f) => (
                   <button
                     type="button"
-                    class={f === format ? "pressed" : ""}
+                    aria-pressed={f === format} class={f === format ? "pressed" : ""}
                     onClick={() => {
                       setFormat(f);
                       warn("");
                     }}
                   >
-                    {f === "text" ? "Odia text" : "BIO import"}
+                    {f === "text" ? "Odia text" : f.toUpperCase()}
                   </button>
                 ))}
               </div>
               <label>
                 {format === "text"
                   ? "Enter fictional Odia text"
-                  : "One token and BIO label per line"}
+                  : format === "json" ? "Paste an exported annotation" : "One token and BIO label per line"}
                 <textarea
                   key={format}
                   lang="or"
                   name="text"
                   rows="6"
-                  maxLength={format === "text" ? 5000 : 30000}
+                  maxLength={format === "text" ? 5000 : format === "json" ? 2000000 : 60000}
                   required
                   placeholder={
                     format === "text"
                       ? "ଏଠାରେ ଲେଖନ୍ତୁ…"
-                      : "ସୁନୀତା B-PER\nଦାସ I-PER\nଆଜି O"
+                      : format === "json" ? "Paste JSON…" : "ସୁନୀତା B-PER\nଦାସ I-PER\nଆଜି O"
                   }
                 />
               </label>

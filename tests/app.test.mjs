@@ -65,3 +65,20 @@ test("notebook tables preserve recorded counts and peak validation F1", () => {
     66410,
   );
 });
+
+import { readJson, writeBio } from "../src/entities.mjs";
+test("JSON restores UTF-16 offsets after emoji and rejects inconsistent spans", () => {
+  const text = "📝 ମୀରା";
+  const entity = {text: "ମୀରା", start: 3, end: text.length, label: "PER"};
+  const parse = (...entities) => readJson(JSON.stringify({text, entities}));
+  assert.deepEqual(parse(entity), {text, spans: [{from: 1, to: 1, type:"PER"}]});
+  assert.throws(() => parse(entity, entity));
+  for (const change of [{start: 2}, {text: "other"}, {label: "UNKNOWN"}])
+    assert.throws(() => parse({...entity, ...change}));
+});
+test("multi-line names survive a BIO export", () => {
+  const text = "ସୁନୀତା\nଦାସ";
+  const tokens = tokenize(text);
+  const spans = suggest(tokens);
+  assert.deepEqual(readBio(writeBio(text, bio(tokens, spans))).spans, spans);
+});

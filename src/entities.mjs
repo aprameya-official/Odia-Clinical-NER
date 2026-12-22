@@ -197,3 +197,40 @@ export function readBio(input) {
   if (!i || text.length > 5000) throw Error("Use 1–5,000 characters of text.");
   return { text, spans };
 }
+
+// Rebuild tokens from the original text so saved offsets stay tied to this document.
+export function readJson(raw) {
+  let doc;
+  try {
+    doc = JSON.parse(raw);
+  } catch {
+    throw Error("Choose a valid annotation JSON file.");
+  }
+  if (typeof doc?.text !== "string" || !doc.text.trim() ||
+      doc.text.length > 5000 || !Array.isArray(doc.entities)) {
+    throw Error("Expected up to 5,000 characters and a list of entities.");
+  }
+  const tokens = tokenize(doc.text);
+  const starts = new Map(tokens.map((token, i) => [token.start, i]));
+  const ends = new Map(tokens.map((token, i) => [token.end, i]));
+  const spans = doc.entities.map((entity, i) => {
+    const from = starts.get(entity?.start);
+    const to = ends.get(entity?.end);
+    if (from === undefined || to === undefined || from > to ||
+        !kinds.some(([id]) => id === entity.label) ||
+        doc.text.slice(entity.start, entity.end) !== entity.text) {
+      throw Error("Check the text, label and offsets of entity " + (i + 1) + ".");
+    }
+    return { from, to, type: entity.label };
+  }).sort((a,b) => a.from - b.from);
+  if (spans.some((span, i) => i && spans[i-1].to >= span.from))
+    throw Error("Overlapping entities must be resolved before import.");
+  return { text: doc.text, spans };
+}
+
+export function writeBio(text, rows) {
+  return rows.map(({word, tag, start}, i) => {
+    const newline = i && !tag.startsWith("I-") && text.slice(rows[i-1].end, start).includes("\n");
+    return (newline ? "\n" : "") + word + " " + tag;
+  }).join("\n") + "\n";
+}
