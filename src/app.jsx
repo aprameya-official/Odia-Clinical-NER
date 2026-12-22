@@ -642,12 +642,6 @@ function App() {
                 XLM-RoBERTa-large for identifying entities in Odia clinical
                 text.
               </p>
-              <p>
-                Aprameya Pattnaik conducted the literature review and compiled
-                the technical documentation and experimental results. Bishwa
-                Nath Giri, Lokanath Senapati and Prabhupad Pattanaik worked on
-                annotation, modelling, training and validation.
-              </p>
               <p class="sub">
                 This interactive companion uses fictional examples and editable
                 dictionary matches. Results are transcribed from the project
