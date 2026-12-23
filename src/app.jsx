@@ -244,7 +244,7 @@ function App() {
       <header class="top">
         <div class="shell between">
           <button class="brand" onClick={() => changeView(0)}>
-            <span lang="or">ଓ</span>Odia Clinical NER
+            <img src="/icon.svg?v=2" width="39" height="39" alt=""/>Odia Clinical NER
           </button>
           <nav>
             {views.map((v, i) => (

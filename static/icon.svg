@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="12" fill="#752546"/><text x="20" y="28" font-size="25" text-anchor="middle" fill="white">ଓ</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+<title>Odia Clinical NER</title>
+<path d="M41 5h13q5 0 5 5v12M23 59H10q-5 0-5-5V42" fill="none" stroke="#E19727" stroke-width="5" stroke-linecap="round"/>
+<path fill="#822346" d="M21 9C14 16 9 24 9 33c0 13 9 22 24 22 13 0 21-6 21-14 0-4-3-7-7-9 4-2 6-5 6-9 0-7-6-11-14-11-11 0-16 7-13 17l8-3c-1-4 1-7 5-7 3 0 5 2 5 4 0 4-4 5-17 9l3 7c9-3 15-2 15 2 0 4-5 6-12 6-10 0-15-6-15-14 0-6 3-12 9-19Z"/>
+</svg>
