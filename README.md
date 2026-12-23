@@ -1,5 +1,7 @@
 # Odia Clinical NER
 
+[![Odia Clinical NER website preview](static/project-preview.png)](https://odia-clinical-ner.vercel.app/)
+
 A college research project on named entity recognition in Odia clinical text.
 
 [Live annotation lab](https://odia-clinical-ner.vercel.app/)
