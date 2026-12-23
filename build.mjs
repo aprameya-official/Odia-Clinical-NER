@@ -26,7 +26,8 @@ for (const f of families)
       "-wght-normal.woff2",
     dir + "/" + f + ".woff2",
   );
-await build({
+const client = await build({
+  write: false,
   entryPoints: ["src/app.jsx"],
   bundle: true,
   format: "esm",
@@ -36,7 +37,21 @@ await build({
   minify: true,
   target: "es2020",
   external: ["*.woff2"],
+  plugins: [{ name: "root-fonts", setup(ctx) {
+    ctx.onResolve({ filter: /\.woff2$/ }, ({path}) => ({path: "/" + path.split("/").pop(), external:true}));
+  }}],
 }).catch(() => process.exit(1));
+
+// Keep the HTML revalidating and version every immutable asset by its bytes.
+let html = fs.readFileSync("static/index.html", "utf8");
+fs.mkdirSync(dir + "/assets", {recursive:true});
+for (const file of client.outputFiles) {
+  const ext = file.path.endsWith(".css") ? "css" : "js";
+  const name = "assets/app-" + file.hash.replaceAll("/", "_").replaceAll("+", "-") + "." + ext;
+  fs.writeFileSync(dir + "/" + name, file.contents);
+  html = html.replace("app." + ext, name);
+}
+fs.writeFileSync(dir + "/index.html", html);
 
 // Visitor API for standalone deployments of the dist directory.
 await build({entryPoints:['api/workspace.mjs'],bundle:true,format:'esm',platform:'node',target:'node22',external:['@vercel/blob'],outfile:'dist/api/workspace.mjs'})
