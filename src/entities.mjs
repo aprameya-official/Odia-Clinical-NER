@@ -234,3 +234,13 @@ export function writeBio(text, rows) {
     return (newline ? "\n" : "") + word + " " + tag;
   }).join("\n") + "\n";
 }
+
+export function writeCsv(rows) {
+  function quote(value) {
+    const raw = String(value);
+    const safe = /^[\s\u0000-\u001f]*[=+\-@]/u.test(raw) ? "'" + raw : raw;
+    return '"' + safe.replaceAll('"','""') + '"';
+  }
+  return "\ufefftoken,label,start,end\r\n" +
+    rows.map(r => [r.word,r.tag,r.start,r.end].map(quote).join(",")).join("\r\n");
+}

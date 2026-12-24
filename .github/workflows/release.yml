@@ -1,0 +1,41 @@
+name: Release checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 4 * * *"
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --prefix .
+      - run: npm audit --prefix . --audit-level=high
+      - run: node --test tests/*.test.mjs
+      - run: npm run build --prefix .
+  production:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify homepage and access boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          host=https://odia-clinical-ner.vercel.app
+          curl -fsS --retry 2 --max-time 20 "$host/" -o home.html
+          grep -qi '<title' home.html
+          curl -fsS --max-time 20 -D headers -H 'X-Visitor: 1' -H 'Content-Type: application/json' -d '{"action":"load"}' "$host/api/workspace" | jq -e 'has("data") and .data == null'
+          grep -iq '^cache-control:.*no-store' headers

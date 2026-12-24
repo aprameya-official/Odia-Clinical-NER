@@ -38,6 +38,7 @@ import {
   readBio,
   readJson,
   writeBio,
+  writeCsv,
 } from "./entities.mjs";
 import { assist } from "./tagger.mjs";
 import weights from "./weights.json";
@@ -209,11 +210,11 @@ function App() {
             null,
             2,
           )
-        : writeBio(text, rows);
+        : fmt === "csv" ? writeCsv(rows) : writeBio(text, rows);
     download(
       "odia-annotation." + fmt,
       data,
-      fmt === "json" ? "application/json" : "text/plain",
+      fmt === "json" ? "application/json" : fmt === "csv" ? "text/csv;charset=utf-8" : "text/plain",
     );
     close();
     notify("Exported " + fmt.toUpperCase() + " file");
@@ -610,6 +611,7 @@ function App() {
                 Export {tokens.length} tokens and {spans.length} entities.
               </p>
               {[
+                ["csv", "CSV spreadsheet", "Token, BIO label and UTF-16 offsets"],
                 ["bio", "BIO text", "One token and label per line"],
                 ["json", "JSON", "Includes text, labels and UTF-16 offsets"],
               ].map(([fmt, title, info]) => (

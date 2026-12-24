@@ -1,3 +1,4 @@
+import {readWorkspace, sameOrigin} from "./request.mjs";
 import { randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -41,6 +42,7 @@ export async function workspace(req, storage = { get, put, del }) {
     problem("Your workspace has changed. Refresh and retry.", 409);
   if (
     req.method !== "POST" ||
+    !sameOrigin(req) ||
     req.headers.get("content-type") !== "application/json" ||
     req.headers.get("x-visitor") !== "1" ||
     (req.headers.get("sec-fetch-site") || "same-origin") !== "same-origin"
@@ -48,7 +50,13 @@ export async function workspace(req, storage = { get, put, del }) {
     return problem("Use the app to manage your workspace.", 403);
   if (Number(req.headers.get("content-length")) > max)
     return problem("Workspace limit is 750 KB.", 413);
-  const input = await req.json().catch(() => null);
+  let input;
+  try {
+    input = await readWorkspace(req);
+  } catch (error) {
+    if (error instanceof RangeError) return problem("Workspace limit is 750 KB.",413);
+    return problem("Invalid JSON.",400);
+  }
   const action = input?.action;
   if (!["load", "save", "clear"].includes(action))
     return problem("Unknown operation.", 400);
