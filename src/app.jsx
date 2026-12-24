@@ -806,7 +806,7 @@ function Results() {
           epoch to inspect it. This run used a different sentence count, so its
           F1 scores are not directly comparable to the team benchmark.
         </p>
-        <div class="chart">
+        <div class="chart" style={{"--epochs":results.epochs.length}}>
           {results.epochs.map(([n, , , , f], i) => (
             <button
               onClick={() => setIndex(i)}

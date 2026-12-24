@@ -822,3 +822,12 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
 .research-nav button:is(:hover,:focus-visible){background:#823658;color:white}
 .shell .entities button:focus-visible,.shell .editor button:focus-visible{outline:2px solid #823658;outline-offset:2px}
 @media(max-width:650px){.research .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.research .stats>div{padding:10px 6px}.research .stats strong{font-size:clamp(16px,4vw,21px)}.research .stats small{font-size:11px}.research-nav button{font-size:13px;padding:5px}.research .panel{padding:16px}}
+
+.top .about,.shell footer button,.shell .editor button{min-height:40px}
+.shell .chart{gap:clamp(2px,1vw,12px);display:grid;grid-template-columns:repeat(var(--epochs,10),minmax(0,1fr))}
+.shell .chart button{min-width:0;padding-inline:0}
+.shell .chart button small{font-size:clamp(10px,2.65vw,12px)}
+@media(max-width:680px){
+ .shell .research .stats:has(>div:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shell .research .stats>div{overflow-wrap:anywhere}
+}
