@@ -43,6 +43,7 @@ import {
 import { assist } from "./tagger.mjs";
 import weights from "./weights.json";
 import {useVisitor} from "./visitor.jsx";
+import {evaluate} from "./batch.mjs";
 const suggest=(tokens)=>assist(tokens,weights);
 import results from "./results.json";
 import "./style.css";
@@ -144,6 +145,23 @@ function App() {
   }
   const { text, name, spans } = doc;
   const tokens = useMemo(() => tokenize(text), [text]);
+  const [batch,setBatch]=useState(null);
+  const [processing,processFiles]=useState(false);
+  const [batchError,setBatchError]=useState("");
+  async function runBatch(event){
+    const files=Array.from(event.currentTarget.files);
+    event.currentTarget.value="";
+    if(!files.length)return;
+    setBatchError("");setBatch(null);processFiles(true);
+    try{
+      if(files.length>20||files.some(f=>f.size>750000||!/[.](json|txt)$/i.test(f.name)))
+        throw Error("Choose up to 20 TXT or JSON notes under 750 KB each.");
+      const data=await Promise.all(files.map(async f=>({name:f.name,text:await f.text()})));
+      setBatch(evaluate(data,weights));
+    }catch{setBatchError("Check the file type and content. Use up to 20 TXT or annotated JSON files with 1–5,000 characters per note.");}
+    finally{processFiles(false);}
+  }
+  const metric=value=>value==null?"N/A":(value*100).toFixed(1)+"%";
   const rows = useMemo(() => bio(tokens, spans), [tokens, spans]);
   const entityText = ({ from, to }) =>
     text.slice(tokens[from].start, tokens[to].end);
@@ -285,7 +303,19 @@ function App() {
         </section>
         {view === 0 ? (
           <>
-            <div class="doc-tools">
+                          <details class="batch-panel">
+                <summary>Batch annotation and evaluation</summary>
+                <p>Choose up to 20 fictional TXT notes or reviewed JSON annotations. Processing stays on this device. Only reviewed JSON counts toward the scores.</p>
+                <input type="file" multiple accept=".txt,.json" aria-label="Batch files" disabled={processing} onChange={runBatch}/>
+                {batchError&&<p role="alert">{batchError}</p>}
+                {batch&&<div>
+                  <p role="status">{batch.documents.length} processed · {batch.reviewed} reference files</p>
+                  {!!batch.reviewed&&<p>Exact span and label matches · Precision {metric(batch.precision)} · Recall {metric(batch.recall)} · F1 {metric(batch.f1)}</p>}
+                  <button class="btn primary" onClick={()=>download("odia-batch.json",JSON.stringify(batch,null,2),"application/json")}>Download results</button>
+                  <button class="btn" onClick={()=>setBatch(null)}>Clear results</button>
+                </div>}
+              </details>
+<div class="doc-tools">
               <button class="btn" onClick={()=>setModal("My documents")}><Database/>My documents</button>
               <button class="btn primary" onClick={()=>setModal("Save document")}>Save document</button>
               <small>{busy?"Saving…":!ready?"Connecting…":"Saved notes stay in this browser’s library for 30 days."}</small>

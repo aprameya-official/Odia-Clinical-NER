@@ -795,3 +795,9 @@ th {
 .doc-item .example small{display:block}
 dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;padding:12px;font-size:16px;background:white}
 .sample{max-width: min(300px,84vw); overflow-wrap:anywhere;white-space:normal;height:auto}
+
+.batch-panel{padding:14px 18px;border:1px solid #d8d3cc;background:#fffdf9;color:#372541;border-radius:14px;margin:12px 0;max-width:100%}
+.batch-panel summary{cursor:pointer;font-weight:650;padding:6px 0}
+.batch-panel input{max-width:100%;padding-block:10px}
+.batch-panel p{margin:8px 0;font-size:14px;line-height:1.55}
+.batch-panel button{margin:4px;min-height:44px}
