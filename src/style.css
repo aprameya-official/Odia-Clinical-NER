@@ -801,3 +801,12 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
 .batch-panel input{max-width:100%;padding-block:10px}
 .batch-panel p{margin:8px 0;font-size:14px;line-height:1.55}
 .batch-panel button{margin:4px;min-height:44px}
+
+.shell .hero{background:linear-gradient(110deg,#fffbf5,#f8ebe9);border:1px solid #ebdfd6;border-radius:22px;padding:clamp(20px,3vw,36px);margin:24px 0 18px}
+.shell .hero h1{letter-spacing:-.045em}
+.shell .batch-panel{margin-bottom:0;border-radius:15px 15px 0 0;border-bottom:0}
+.shell .batch-panel summary span{float:right;font-size:13px;font-weight:500;color:#78385a;background:#f8eaf0;border-radius:20px;padding:4px 12px}
+.shell .doc-tools{background:#fffdf9;border:1px solid #d8d3cc;padding:14px 18px;border-radius:0 0 15px 15px;margin-bottom:22px}
+.shell .doc-tools small{margin-left:auto}
+.shell .panel{box-shadow:0 6px 20px #39271607}
+@media(max-width:680px){.shell .batch-panel summary span{display:none}.shell .hero{margin-top:14px;padding:16px}.shell .doc-tools{padding:12px}.shell .doc-tools small{margin:0;font-size:12px}.shell .doc-tools .btn{flex:1;min-height:44px}}

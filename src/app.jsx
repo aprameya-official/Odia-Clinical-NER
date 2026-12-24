@@ -286,13 +286,13 @@ function App() {
         <section class="hero">
           <div>
             <p class="eyebrow">
-              College project <i /> Clinical NLP
+              Odia <i /> Clinical NLP research
             </p>
             <h1>{views[view]}</h1>
             <p>
               {
                 [
-                  "Review model suggestions and label clinical terms in Odia text.",
+                  "Review suggested entities, correct labels and export annotated Odia text.",
                   "Explore the team’s findings and the separate MuRIL training run.",
                   "Explore the corpus and the seven entity types used for annotation.",
                 ][view]
@@ -303,8 +303,8 @@ function App() {
         </section>
         {view === 0 ? (
           <>
-                          <details class="batch-panel">
-                <summary>Batch annotation and evaluation</summary>
+            <details class="batch-panel">
+                <summary>Batch annotation and evaluation <span>Up to 20 files</span></summary>
                 <p>Choose up to 20 fictional TXT notes or reviewed JSON annotations. Processing stays on this device. Only reviewed JSON counts toward the scores.</p>
                 <input type="file" multiple accept=".txt,.json" aria-label="Batch files" disabled={processing} onChange={runBatch}/>
                 {batchError&&<p role="alert">{batchError}</p>}
@@ -318,7 +318,7 @@ function App() {
 <div class="doc-tools">
               <button class="btn" onClick={()=>setModal("My documents")}><Database/>My documents</button>
               <button class="btn primary" onClick={()=>setModal("Save document")}>Save document</button>
-              <small>{busy?"Saving…":!ready?"Connecting…":"Saved notes stay in this browser’s library for 30 days."}</small>
+              <small>{busy?"Saving…":syncError?"Storage unavailable":!ready?"Connecting…":"Saved here for 30 days. Use fictional notes only."}</small>
             </div>
             {syncError&&<p role="alert">{syncError} <button class="btn" onClick={refresh}>Refresh</button></p>}
             <div class="toolbar between wrap">
