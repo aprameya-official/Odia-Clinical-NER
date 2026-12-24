@@ -810,3 +810,15 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
 .shell .doc-tools small{margin-left:auto}
 .shell .panel{box-shadow:0 6px 20px #39271607}
 @media(max-width:680px){.shell .batch-panel summary span{display:none}.shell .hero{margin-top:14px;padding:16px}.shell .doc-tools{padding:12px}.shell .doc-tools small{margin:0;font-size:12px}.shell .doc-tools .btn{flex:1;min-height:44px}}
+
+.research .stats progress{width:100%;accent-color:#8c3259;height:8px;display:block;margin-top:10px}
+.research .stats>div{min-width:0;background:linear-gradient(125deg,#faf5f1,#fbf0ef);border:1px solid #f0dedb;border-radius:14px}
+.research .panel{scroll-margin-top:110px;border-radius:20px}
+.research .table{overflow-x:auto;border-radius:12px;border:1px solid #eadeda}
+.research .table tr:nth-child(even){background:#faf5f1}
+.research .table th{background:#f5ece8;color:#553343}
+.shell .research-nav{display:flex;grid-column:1/-1;gap:6px;flex-wrap:wrap}
+.research-nav button{min-height:44px;flex:1;background:#fffdfb;border:1px solid #e3d6d0;border-radius:12px;color:#76334f;font-weight:600;cursor:pointer}
+.research-nav button:is(:hover,:focus-visible){background:#823658;color:white}
+.shell .entities button:focus-visible,.shell .editor button:focus-visible{outline:2px solid #823658;outline-offset:2px}
+@media(max-width:650px){.research .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.research .stats>div{padding:10px 6px}.research .stats strong{font-size:clamp(16px,4vw,21px)}.research .stats small{font-size:11px}.research-nav button{font-size:13px;padding:5px}.research .panel{padding:16px}}

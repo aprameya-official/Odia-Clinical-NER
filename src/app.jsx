@@ -766,6 +766,7 @@ function Stats({ values }) {
         <div>
           <small>{label}</small>
           <strong>{n}</strong>
+          {typeof n==="string"&&/^0[.][0-9]+$/.test(n)&&<progress aria-label={label} max="1" value={Number(n)}/>}
         </div>
       ))}
     </div>
@@ -776,6 +777,12 @@ function Results() {
   const epoch = results.epochs[index];
   return (
     <div class="research">
+      <div class="research-nav" role="group" aria-label="Model results sections">
+        {["Team report","Validation","Test set"].map((label,i)=><button onClick={e=>{
+          const panel=e.currentTarget.parentElement.parentElement.querySelectorAll("section")[i];
+          panel.tabIndex=-1;panel.focus({preventScroll:true});panel.scrollIntoView({block:"start"});
+        }}>{label}</button>)}
+      </div>
       <section class="panel">
         <div class="eyebrow">Team report · June 2025</div>
         <h2>XLM-RoBERTa-large</h2>
