@@ -35,7 +35,16 @@ jobs:
         run: |
           set -euo pipefail
           host=https://odia-clinical-ner.vercel.app
-          curl -fsS --retry 2 --max-time 20 "$host/" -o home.html
+          curl -fsS --retry 2 --max-time 20 "$host/" -D policy-headers -o home.html
+          policy=$(grep -i '^content-security-policy:' policy-headers)
+          grep -Fq "default-src 'none'" <<< "$policy"
+          grep -Fq "script-src-attr 'none'" <<< "$policy"
+          grep -Fq "frame-ancestors 'none'" <<< "$policy"
+          scripts=$(grep -oE 'script-src [^;]+' <<< "$policy")
+          if grep -Eq 'unsafe-inline|unsafe-eval|\*' <<< "$scripts"; then
+            echo "Unsafe script policy on $host"
+            exit 1
+          fi
           grep -qi '<title' home.html
           curl -fsS --max-time 20 -D headers -H 'X-Visitor: 1' -H 'Content-Type: application/json' -d '{"action":"load"}' "$host/api/workspace" | jq -e 'has("data") and .data == null'
           grep -iq '^cache-control:.*no-store' headers
