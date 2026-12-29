@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { kinds, tokenize, samples, suggest } from "../src/entities.mjs";
-import { learn } from "../src/tagger.mjs";
+import { learn, assist } from "../src/tagger.mjs";
 // Synthetic labeled notes only. No text from users or the original study.
 const extra = {
   PER: "ମନୀଷା|ସମୀର|ବିକାଶ|ସଞ୍ଜୟ|ସଞ୍ଜୁ|ଲତା|ଗୀତା|ବିମଳ|ରୀନା|ପ୍ରିୟା|ରାଧା|କମଳା|ସୁଜାତା|ବିଜୟ|ସତ୍ୟ|ସୁମନ",
@@ -44,10 +44,10 @@ function choose(arr) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return arr[seed % arr.length];
 }
-const docs = Array.from({ length: 720 }, (_, i) => {
+function makeDoc(template) {
   const words = [],
     spans = [];
-  for (const word of templates[i % templates.length].split(" ")) {
+  for (const word of template.split(" ")) {
     if (!sets[word]) {
       words.push(word);
       continue;
@@ -57,7 +57,31 @@ const docs = Array.from({ length: 720 }, (_, i) => {
     spans.push({ from, to: words.length - 1, type: word });
   }
   return { text: words.join(" "), spans };
-});
+}
+const docs = Array.from({length:720}, (_, i) => makeDoc(templates[i % templates.length]));
 for (const [, text] of samples)
   docs.push({ text, spans: suggest(tokenize(text)) });
-writeFileSync("src/weights.json", JSON.stringify(learn(docs)) + "\n");
+const weights = learn(docs);
+writeFileSync("src/weights.json", JSON.stringify(weights) + "\n");
+
+// Separate sentence patterns. The vocabulary overlaps with training.
+const contexts = [
+  "ଆଜି PER ଙ୍କର SYM ଓ DIS ଅଛି ।",
+  "PER ଙ୍କ LOC BOD ରେ SYM ହେଉଛି ।",
+  "ଡାକ୍ତର PER ଙ୍କୁ MED ଓ TRE ଦେଲେ ।",
+  "ଗତକାଲି PER ଙ୍କର DIS ପାଇଁ TRE ଆରମ୍ଭ ହେଲା ।",
+  "ଆଜି ସେ ଘରକୁ ଫେରିଲେ ।"
+];
+const seen = new Set(docs.map(d => d.text));
+const stats = {};
+for (let i = 0; i < 800; i++) {
+  const {text, spans} = makeDoc(contexts[i % contexts.length]);
+  if (seen.has(text)) continue;
+  seen.add(text);
+  for (const s of assist(tokenize(text), weights)) {
+    const row = stats[s.type] ??= {right:0, total:0};
+    row.total++;
+    if (spans.some(r => r.type === s.type && r.from === s.from && r.to === s.to)) row.right++;
+  }
+}
+writeFileSync("src/synthetic-check.json", JSON.stringify(stats, null, 2) + "\n");

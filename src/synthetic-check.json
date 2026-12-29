@@ -1,0 +1,30 @@
+{
+  "TRE": {
+    "right": 264,
+    "total": 459
+  },
+  "DIS": {
+    "right": 242,
+    "total": 286
+  },
+  "PER": {
+    "right": 490,
+    "total": 490
+  },
+  "LOC": {
+    "right": 123,
+    "total": 160
+  },
+  "BOD": {
+    "right": 160,
+    "total": 174
+  },
+  "SYM": {
+    "right": 290,
+    "total": 371
+  },
+  "MED": {
+    "right": 99,
+    "total": 99
+  }
+}

@@ -1,7 +1,7 @@
 import { render } from "preact";
-import { useState, useRef, useMemo } from "preact/hooks";
+import { useState, useRef, useMemo, useEffect } from "preact/hooks";
 import {
-  Tags,
+  Sun, Moon, Tags,
   FileText,
   ChevronDown,
   ChevronRight,
@@ -41,6 +41,7 @@ import {
   writeCsv,
 } from "./entities.mjs";
 import { assist } from "./tagger.mjs";
+import checks from "./synthetic-check.json";
 import weights from "./weights.json";
 import {useVisitor} from "./visitor.jsx";
 import {evaluate} from "./batch.mjs";
@@ -112,6 +113,32 @@ function make(i) {
   const text = samples[i][1];
   return { text, spans: suggest(tokenize(text)), name: samples[i][0] };
 }
+function Appearance(){
+  const [pref,set]=useState(()=>{try{return localStorage.getItem("odia.palette")||"system"}catch{return "system"}});
+  const [dark,change]=useState(()=>matchMedia("(prefers-color-scheme: dark)").matches);
+  useEffect(()=>{
+    const media=matchMedia("(prefers-color-scheme: dark)");
+    function update(){
+      const on=pref==="system"?media.matches:pref==="dark";
+      document.documentElement.classList.toggle("plum",on);
+      change(on);
+    }
+    update();
+    media.addEventListener("change",update);
+    return ()=>media.removeEventListener("change",update);
+  },[pref]);
+  return <div class="appearance">
+    {dark?<Moon/>:<Sun/>}
+    <select aria-label="Color theme" value={pref} onChange={e=>{
+      const value=e.currentTarget.value;
+      set(value);
+      try{localStorage.setItem("odia.palette",value)}catch{}
+    }}>
+      <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+    </select>
+  </div>;
+}
+
 function App() {
   const [view, setView] = useState(0),
     [doc, setDoc] = useState(() => make(0)),
@@ -162,6 +189,7 @@ function App() {
     finally{processFiles(false);}
   }
   const metric=value=>value==null?"N/A":(value*100).toFixed(1)+"%";
+  const predictions = useMemo(() => suggest(tokens), [tokens]);
   const rows = useMemo(() => bio(tokens, spans), [tokens, spans]);
   const entityText = ({ from, to }) =>
     text.slice(tokens[from].start, tokens[to].end);
@@ -174,6 +202,7 @@ function App() {
     setDoc(next);
     if (!keepView) {
       setMode(0);
+      setEntityQuery("");
       setFilter("");
     }
     close();
@@ -239,6 +268,9 @@ function App() {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => notify(""), 2600);
   }
+  const [entityQuery,setEntityQuery]=useState("");
+  const matching=spans.filter(s=>(!filter||s.type===filter)&&
+    (entityText(s)+" "+s.type+" "+lookup[s.type][1]).toLowerCase().includes(entityQuery.trim().toLowerCase()));
   const marked = [];
   let pos = 0;
   for (const s of spans) {
@@ -276,10 +308,10 @@ function App() {
               </button>
             ))}
           </nav>
-          <button class="about" onClick={() => setModal("Project notes")}>
+          <div class="row top-actions"><Appearance/><button class="about" aria-label="Project notes" onClick={() => setModal("Project notes")}>
             <BookOpen />
-            Project notes
-          </button>
+            <span>Project notes</span>
+          </button></div>
         </div>
       </header>
       <main class="shell">
@@ -398,7 +430,7 @@ function App() {
                 </div>
                 {!mode ? (
                   <>
-                    <div class="note" lang="or">
+                    <div class="note" lang="or" role="region" tabIndex={0} aria-label="Clinical text">
                       {marked}
                     </div>
                     <div class="between notefoot wrap">
@@ -466,7 +498,7 @@ function App() {
                         }}
                       >
                         <i />
-                        {title}
+                        {title} · {spans.filter(s=>s.type===id).length}
                       </button>
                     ))}
                   </div>
@@ -477,14 +509,14 @@ function App() {
                   <h2>
                     {filter ? lookup[filter][1] : "Entity list"}{" "}
                     <small>
-                      {spans.filter((s) => !filter || s.type === filter).length}
+                      {matching.length}
                     </small>
                   </h2>
                   <Tags size={18} />
                 </div>
+                <input type="search" class="entity-find" aria-label="Find an entity" placeholder="Find text or label" value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}/>
                 <div class="entityscroll">
-                  {spans
-                    .filter((s) => !filter || s.type === filter)
+                  {matching
                     .map((s) => (
                       <button
                         class="entity"
@@ -497,9 +529,9 @@ function App() {
                         <ChevronRight />
                       </button>
                     ))}
-                  {!spans.some((s) => !filter || s.type === filter) && (
+                  {!matching.length && (
                     <p class="empty">
-                      No matching labels. Use Label tokens to add one.
+                      {entityQuery?"No matches. Try a different name or label.":"No matching labels. Use Label tokens to add one."}
                     </p>
                   )}
                 </div>
@@ -695,6 +727,8 @@ function App() {
               <p class="quote" lang="or">
                 {entityText(selection)}
               </p>
+              {checks[selection.type]?.total >= 20 && predictions.some(s => s.type===selection.type && s.from===selection.from && s.to===selection.to) &&
+                <p>In synthetic tests, {checks[selection.type].right} of {checks[selection.type].total} suggested {selection.type} spans matched the reference exactly. Test vocabulary overlaps training. This is a label average, not confidence in this selection.</p>}
               <div class="choices">
                 {kinds.map(([id, title]) => (
                   <button style={theme(id)} onClick={() => tag(selection, id)}>
@@ -839,7 +873,7 @@ function Results() {
           was 0.9131. Both include the outside tag. The model missed all eight
           I-BOD tokens. I-LOC had no test examples in the printed report.
         </p>
-        <div class="table">
+        <div class="table" role="region" tabIndex={0} aria-label="Scrollable research table">
           <table>
             <thead>
               <tr>
@@ -901,7 +935,7 @@ function Dataset() {
           B marks the beginning of an entity and I marks subsequent words in
           that entity. The notebook also counted 46,465 outside tokens.
         </p>
-        <div class="table">
+        <div class="table" role="region" tabIndex={0} aria-label="Scrollable research table">
           <table>
             <thead>
               <tr>

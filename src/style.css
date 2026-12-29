@@ -831,3 +831,62 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
  .shell .research .stats:has(>div:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
  .shell .research .stats>div{overflow-wrap:anywhere}
 }
+
+
+:root{--muted:#665e66}
+.top-actions{justify-self:end}
+.appearance{display:flex;align-items:center;justify-content:center;position:relative;width:42px;height:42px}
+.appearance select{position:absolute;inset:0;width:100%;opacity:0}
+.appearance:focus-within,.table:focus-visible,.note:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.entities .entity-find{margin:12px 5%;width:90%;font-size:16px}
+.plum{color-scheme:dark;--ink:#fff4ed;--bg:#17131a;--muted:#d1c1ce;--line:#4c3b49;--accent:#ffafd1}
+.plum body{background:linear-gradient(#251a26,transparent 600px),var(--bg)}
+.plum :is(.top,dialog,.panel,.legend,.batch-panel,.doc-tools,.btn,.square,.research-nav button,.import-file,textarea,select,input,.brow.cap,.stats>div){
+ background:#261f29;border-color:var(--line);color:var(--ink)
+}
+.plum .shell .hero{background:linear-gradient(125deg,#30212e,#402539);border-color:#563447}
+.plum .hero p:last-child,.plum .research :is(p,small),.plum .doc-tools small{color:var(--muted)}
+.plum :is(.seg,.seg .pressed,.table th,.table tr:nth-child(even),.entities h2 small,.batch-panel summary span,.entity:hover,.example:hover,.brow:hover){
+ background:#3a2d3b;color:var(--ink)
+}
+.plum .seg .pressed,.plum .primary,.plum .research-nav button:hover{background:#ffb9d4;color:#32172b}
+.plum .entity{border-color:var(--line)}
+.plum .legend button,.plum .marked,.plum .choices button,.plum .entity b,.plum .brow b{
+ background:color-mix(in srgb,var(--color,#aaa) 26%,#211d25);
+ color:var(--tint,#fff)
+}
+.plum .legend i,.plum .entity i{background:var(--tint)}
+.plum :is(.error,[role=alert]){color:#ffb5ab}
+@media(max-width:760px){
+ .top .shell{padding-top:6px}
+ .top .about span{display:none}
+ .top .about svg{display:block}
+ .top .about{width:38px;justify-content:center}
+ .top-actions{gap:2px}
+ .top .brand{font-size:clamp(14px,4.3vw,18px);gap:6px}
+ .top .brand img{width:30px;height:30px}
+ .top nav{height:45px}
+ .shell .hero{padding:12px 14px;margin:10px 0;background-size:cover}
+ .shell .hero :is(.eyebrow,p:last-child){display:none}
+ .shell .hero h1{margin:0;font-size:clamp(23px,6vw,30px)}
+ .shell .ribbon{width:26%;top:50%}
+ .shell .batch-panel{padding:11px 12px}
+ .shell .doc-tools{margin-bottom:10px;padding:8px;gap:6px}
+ .shell .doc-tools .btn{padding:8px 4px;font-size:12px;gap:5px}
+ .shell .toolbar{margin-bottom:10px}
+ .shell .edithead{padding:10px 14px}
+ .shell .note{padding:12px 14px;line-height:2.4}
+ .shell .seg button{font-size:13px}
+ .shell .legend .row button{min-height:42px}
+}
+
+
+.plum .marked span{color:inherit}
+.plum .legend button[aria-pressed=true]{outline:2px solid var(--tint);outline-offset:1px}
+.plum .shell .seg .pressed{background:#ffb9d4;color:#32172b}
+.plum .shell .seg button:not(.pressed){color:#f1dbe6}
+@media(max-width:530px){
+ .shell .toolbar .sample{justify-self:stretch;width:100%;max-width:none}
+ .shell .edithead .seg button{flex:1;justify-content:center}
+ .shell .note .marked span{font-size:10px}
+}
