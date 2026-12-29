@@ -45,7 +45,7 @@ import { assist } from "./tagger.mjs";
 import checks from "./synthetic-check.json";
 import weights from "./weights.json";
 import {useVisitor} from "./visitor.jsx";
-import {evaluate} from "./batch.mjs";
+import {evaluate,metricsCSV} from "./batch.mjs";
 const suggest=(tokens)=>assist(tokens,weights);
 import results from "./results.json";
 import "./style.css";
@@ -141,6 +141,10 @@ function Appearance(){
 }
 
 function App() {
+  const [odia,language]=useState(()=>{try{return localStorage.getItem("odia.controls")==="or"}catch{return false}});
+  const tr=(en,or)=>odia?or:en;
+  const titles=odia?["ଟୀକାକରଣ କକ୍ଷ","ମଡେଲ୍ ଫଳାଫଳ","ତଥ୍ୟ ସମୂହ"]:views;
+  const [method,setMethod]=useState(0);
   const [view, setView] = useState(0),
     [doc, setDoc] = useState(() => make(0)),
     [mode, setMode] = useState(0),
@@ -185,7 +189,7 @@ function App() {
       if(files.length>20||files.some(f=>f.size>750000||!/[.](json|txt)$/i.test(f.name)))
         throw Error("Choose up to 20 TXT or JSON notes under 750 KB each.");
       const data=await Promise.all(files.map(async f=>({name:f.name,text:await f.text()})));
-      setBatch(evaluate(data,weights));
+      setMethod(0);setBatch(evaluate(data,weights));
     }catch{setBatchError("Check the file type and content. Use up to 20 TXT or annotated JSON files with 1–5,000 characters per note.");}
     finally{processFiles(false);}
   }
@@ -299,7 +303,7 @@ function App() {
             <img src="/icon.svg?v=2" width="39" height="39" alt=""/>Odia Clinical NER
           </button>
           <nav>
-            {views.map((v, i) => (
+            {titles.map((v, i) => (
               <button
                 class={i === view ? "active" : ""}
                 aria-pressed={i === view}
@@ -321,7 +325,11 @@ function App() {
             <p class="eyebrow">
               Odia <i /> Clinical NLP research
             </p>
-            <h1>{views[view]}</h1>
+            <h1 lang={odia?"or":"en"}>{titles[view]}</h1>
+            <button class="lab-language" lang={odia?"en":"or"} onClick={()=>{
+              language(!odia);
+              try{localStorage.setItem("odia.controls",odia?"en":"or")}catch{/* Session only */}
+            }}>{odia?"English controls":"ଓଡ଼ିଆରେ ଦେଖନ୍ତୁ"}</button>
             <p>
               {
                 [
@@ -337,7 +345,7 @@ function App() {
         {view === 0 ? (
           <>
             <details class="batch-panel">
-                <summary>Batch annotation and evaluation <span>Up to 20 files</span></summary>
+                <summary>{tr("Batch annotation and evaluation","ଏକାଧିକ ଫାଇଲ୍‌ର ଟୀକାକରଣ ଓ ମୂଲ୍ୟାଙ୍କନ")} <span>{tr("Up to 20 files","ସର୍ବାଧିକ ୨୦ଟି ଫାଇଲ୍")}</span></summary>
                 <p>Choose up to 20 fictional TXT notes or reviewed JSON annotations. Processing stays on this device. Only reviewed JSON counts toward the scores.</p>
                 <input type="file" multiple accept=".txt,.json" aria-label="Batch files" disabled={processing} onChange={runBatch}/>
                 {processing&&<p role="status">Reading files…</p>}
@@ -345,20 +353,30 @@ function App() {
                 {batch&&<div>
                   <p role="status">{batch.documents.length} processed · {batch.reviewed} reference files</p>
                   {!!batch.reviewed&&<p>Exact span and label matches · Precision {metric(batch.precision)} · Recall {metric(batch.recall)} · F1 {metric(batch.f1)}</p>}
-                  {batch.byLabel.length>0&&<details>
-                    <summary>Results by label</summary>
-                    <div class="batch-results">{batch.byLabel.map(row=><article key={row.label}>
+                  {batch.comparison&&<section class="model-race">
+                    <h3>{tr("Compare methods","ପଦ୍ଧତିଗୁଡ଼ିକର ତୁଳନା")}</h3>
+                    {batch.comparison.map((row,i)=><button key={row.method} aria-pressed={method===i} onClick={()=>setMethod(i)}>
+                      <strong>{row.method}</strong><b>F1 {metric(row.f1)}</b>
+                      <span>{row.matches} matched · {row.expected-row.matches} missed · {row.predicted-row.matches} extra</span>
+                    </button>)}
+                    <p>{tr("Vocabulary uses exact matches. Context uses the local sequence model. Combined keeps vocabulary matches first. These scores only describe your reviewed files.","ଏହି ଫଳାଫଳ କେବଳ ଆପଣ ଯାଞ୍ଚ କରିଥିବା ଫାଇଲ୍ ପାଇଁ।")}</p>
+                    <button class="btn" onClick={()=>download("odia-metrics.csv",metricsCSV(batch),"text/csv")}>{tr("Export metrics CSV","ଫଳାଫଳ CSV ନିଅନ୍ତୁ")}</button>
+                  </section>}
+                  {batch.comparison?.[method]&&<details>
+                    <summary><b>{tr("Results by label","ପ୍ରକାର ଅନୁସାରେ ଫଳାଫଳ")}</b> · {batch.comparison[method].method}</summary>
+                    {!batch.comparison[method].byLabel.length&&<p>No reference or predicted entities.</p>}
+                    <div class="batch-results">{batch.comparison[method].byLabel.map(row=><article key={row.label}>
                       <strong>{row.label}</strong><span>{row.matches} matched · {row.missed} missed · {row.extra} extra</span>
                       <small>Precision {metric(row.precision)} · Recall {metric(row.recall)} · F1 {metric(row.f1)}</small>
                     </article>)}</div>
                   </details>}
-                  <button class="btn primary" onClick={()=>download("odia-batch.json",JSON.stringify(batch,null,2),"application/json")}>Download results</button>
-                  <button class="btn" onClick={()=>setBatch(null)}>Clear results</button>
+                  <button class="btn primary" onClick={()=>download("odia-batch.json",JSON.stringify(batch,null,2),"application/json")}>{tr("Download results","ଫଳାଫଳ ନିଅନ୍ତୁ")}</button>
+                  <button class="btn" onClick={()=>setBatch(null)}>{tr("Clear results","ଫଳାଫଳ ହଟାନ୍ତୁ")}</button>
                 </div>}
               </details>
 <div class="doc-tools">
-              <button class="btn" onClick={()=>setModal("My documents")}><Database/>My documents</button>
-              <button class="btn primary" onClick={()=>setModal("Save document")}>Save document</button>
+              <button class="btn" onClick={()=>setModal("My documents")}><Database/>{tr("My documents","ମୋର ଦସ୍ତାବିଜ")}</button>
+              <button class="btn primary" onClick={()=>setModal("Save document")}>{tr("Save document","ସଂରକ୍ଷଣ କରନ୍ତୁ")}</button>
               <small>{busy?"Saving…":syncError?"Storage unavailable":!ready?"Connecting…":"Saved here for 30 days. Use fictional notes only."}</small>
             </div>
             {syncError&&<p role="alert">{syncError} <button class="btn" onClick={refresh}>Refresh</button></p>}
@@ -374,7 +392,7 @@ function App() {
                 </button>
                 <button class="new" onClick={input}>
                   <Plus />
-                  Add text
+                  {tr("Add text","ପାଠ୍ୟ ଯୋଡ଼ନ୍ତୁ")}
                 </button>
               </div>
               <div class="row">
@@ -418,7 +436,7 @@ function App() {
               <section class="panel editor">
                 <div class="between edithead wrap">
                   <div>
-                    <h2>Clinical text</h2>
+                    <h2>{tr("Clinical text","ଚିକିତ୍ସା ସମ୍ବନ୍ଧୀୟ ପାଠ୍ୟ")}</h2>
                     <small class="hint">
                       {name.startsWith("Imported")
                         ? "Imported annotations"
@@ -491,9 +509,9 @@ function App() {
                 )}
                 <div class="legend">
                   <div class="between">
-                    <h3>Entity types</h3>
+                    <h3>{tr("Entity types","ସତ୍ତାର ପ୍ରକାର")}</h3>
                     {filter && (
-                      <button onClick={() => setFilter("")}>Show all</button>
+                      <button onClick={() => setFilter("")}>{tr("Show all","ସବୁ ଦେଖନ୍ତୁ")}</button>
                     )}
                   </div>
                   <div class="row wrap">
@@ -523,7 +541,7 @@ function App() {
                   </h2>
                   <Tags size={18} />
                 </div>
-                <input type="search" class="entity-find" aria-label="Find an entity" placeholder="Find text or label" value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}/>
+                <input type="search" class="entity-find" aria-label="Find an entity" placeholder={tr("Find text or label","ପାଠ୍ୟ ବା ଲେବେଲ୍ ଖୋଜନ୍ତୁ")} value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}/>
                 <div class="entityscroll">
                   {matching
                     .map((s) => (

@@ -890,3 +890,16 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
  .shell .edithead .seg button{flex:1;justify-content:center}
  .shell .note .marked span{font-size:10px}
 }
+
+.lab-language {font:600 15px/1.6 Odia, Jakarta, sans-serif;color:var(--accent);min-height:44px;margin-top:6px;text-decoration:underline;text-underline-offset:4px}
+.shell .hero h1[lang=or] {font-size:clamp(24px,5vw,48px);line-height:1.4;letter-spacing:0}
+.model-race {display:grid;gap:8px;margin:18px 0}
+.shell .model-race button[aria-pressed] {display:grid;grid-template-columns:1fr auto;gap:6px;text-align:left;border:1px solid var(--line);padding:12px;border-radius:10px;margin:0;color:inherit;font-size:15px}
+.shell .model-race button[aria-pressed=true] {background:color-mix(in srgb,var(--accent) 9%,transparent);border-color:var(--accent)}
+.model-race button span {grid-column:1/-1;font-size:14px;line-height:1.5}
+.model-race .btn {justify-self:start}
+.model-race h3 {margin:0 0 6px}
+@media(min-width:960px){.model-race{grid-template-columns:repeat(3,minmax(0,1fr))}.model-race :is(h3,p,.btn){grid-column:1/-1}}
+
+.shell .batch-panel .batch-results small {color:var(--ink);font-size:14px;line-height:1.6}
+@media(max-width:500px){.shell .batch-panel .model-race button[aria-pressed]{padding:11px}.shell .batch-panel .model-race button span{font-size:13px}}
