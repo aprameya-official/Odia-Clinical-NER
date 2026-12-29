@@ -291,8 +291,13 @@ function App() {
     timer.current = setTimeout(() => notify(""), 2600);
   }
   const [entityQuery,setEntityQuery]=useState("");
-  const matching=spans.filter(s=>(!filter||s.type===filter)&&
-    (entityText(s)+" "+s.type+" "+lookup[s.type][1]).toLowerCase().includes(entityQuery.trim().toLowerCase()));
+  const searchable = useMemo(() => spans.map(s =>
+    [entityText(s), s.type, lookup[s.type][1]].join(" ").normalize().toLowerCase()
+  ), [spans, text, tokens]);
+  const needle = entityQuery.trim().normalize().toLowerCase();
+  const matching = useMemo(() => spans.filter((s, index) =>
+    (!filter || s.type === filter) && (!needle || searchable[index].includes(needle))
+  ), [filter, needle, searchable, spans]);
   const jumpTo = (id) => {
     const target=document.getElementById(id);
     if(!target)return;
@@ -322,6 +327,7 @@ function App() {
   marked.push(text.slice(pos));
   return (
     <>
+      <a class="skip-lab" href="#lab-main" lang={odia?"or":"en"}>{tr("Skip to content","ମୁଖ୍ୟ ବିଷୟକୁ ଯାଆନ୍ତୁ")}</a>
       <header class="top">
         <div class="shell between">
           <button class="brand" onClick={() => changeView(0)}>
@@ -344,7 +350,7 @@ function App() {
           </button></div>
         </div>
       </header>
-      <main class="shell">
+      <main class="shell" id="lab-main" tabIndex={-1}>
         <section class="hero">
           <div>
             <p class="eyebrow">
@@ -571,12 +577,30 @@ function App() {
                   </h2>
                   <Tags size={18} />
                 </div>
-                <input type="search" class="entity-find" aria-label="Find an entity" placeholder={tr("Find text or label","ପାଠ୍ୟ ବା ଲେବେଲ୍ ଖୋଜନ୍ତୁ")} value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}/>
+                <input type="search" class="entity-find" aria-label="Find an entity" placeholder={tr("Find text or label","ପାଠ୍ୟ ବା ଲେବେଲ୍ ଖୋଜନ୍ତୁ")} value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}
+                  aria-controls="entity-results" onKeyDown={e=>{
+                    if(e.isComposing)return;
+                    if(e.key==="ArrowDown" && matching.length){
+                      e.preventDefault();
+                      document.querySelector("#entity-results .entity")?.focus();
+                    }else if(e.key==="Escape" && entityQuery){
+                      e.preventDefault();
+                      setEntityQuery("");
+                    }
+                  }}/>
                 {(filter||entityQuery)&&<button class="entity-reset" onClick={()=>{
                   setFilter("");setEntityQuery("");
                   document.querySelector(".entity-find")?.focus({preventScroll:true});
                 }}>{tr("Clear search and filters","ଖୋଜା ଓ ଫିଲ୍ଟର୍ ହଟାନ୍ତୁ")}</button>}
-                <div class="entityscroll" key={filter+":"+entityQuery}>
+                <div id="entity-results" class="entityscroll" key={filter+":"+entityQuery} onKeyDown={e=>{
+                  if(e.key==="Escape" || (e.key==="ArrowUp" && e.target===e.currentTarget.firstElementChild)){
+                    e.preventDefault();
+                    document.querySelector(".entity-find")?.focus();
+                  }else if(e.key==="ArrowDown" || e.key==="ArrowUp"){
+                    const next=e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling;
+                    if(next){e.preventDefault();next.focus()}
+                  }
+                }}>
                   {matching
                     .map((s) => (
                       <button
