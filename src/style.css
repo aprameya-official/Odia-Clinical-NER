@@ -920,3 +920,10 @@ dialog input[name=title]{width:100%;border:1px solid #d9cfda;border-radius:10px;
   .shell .entityscroll,.shell .biolist {max-height:min(54svh,460px)}
 }
 @media(max-height:450px){.shell .lab-jump {position:static}}
+
+.label-changes {max-height:42svh;overflow:auto;overscroll-behavior:contain;margin:12px 0}
+.label-changes label {display:flex;align-items:center;gap:14px;border-top:1px solid var(--line);min-height:50px;padding:12px 4px;
+  line-height:1.65;overflow-wrap:anywhere;cursor:pointer}
+.label-changes label input {width:20px;height:20px;accent-color:var(--accent);flex-shrink:0}
+.label-changes label b {display:block;color:var(--accent)}
+@media(max-width:680px){.shell .doc-tools .compare-labels {flex:1 0 100%;width:100%}}

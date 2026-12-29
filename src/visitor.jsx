@@ -26,13 +26,16 @@ export function useVisitor() {
     [busy, setBusy] = useState(false);
   const active = useRef(false),
     channel = useRef(null),
-    generation = useRef(0);
-  const refresh = useCallback(async () => {
+    generation = useRef(0),
+    deferred = useRef(false);
+  const refresh = useCallback(async (background=false) => {
     if (active.current) return;
+    deferred.current=false;
     const requestId = ++generation.current;
     try {
       const next = await load();
       if (requestId === generation.current) {
+        if(background===true && document.querySelector("dialog[open]")){deferred.current=true;return;}
         setSnapshot(next);
         setError("");
       }
@@ -43,19 +46,27 @@ export function useVisitor() {
   useEffect(() => {
     void refresh();
     const receive = () => {
-      if (!document.querySelector("dialog[open]")) void refresh();
+      if(document.hidden||!navigator.onLine||document.querySelector("dialog[open]")) deferred.current=true;
+      else void refresh(true);
     };
     if (window.BroadcastChannel) {
       channel.current = new BroadcastChannel("visitor-db");
       channel.current.onmessage = receive;
     }
     window.addEventListener("focus", receive);
+    window.addEventListener("online", receive);
+    document.addEventListener("visibilitychange", receive);
     return () => {
       generation.current++;
       channel.current?.close();
       window.removeEventListener("focus", receive);
+      window.removeEventListener("online", receive);
+      document.removeEventListener("visibilitychange", receive);
     };
   }, [refresh]);
+  useEffect(()=>{
+    if(deferred.current&&!active.current&&!document.hidden&&navigator.onLine&&!document.querySelector("dialog[open]"))void refresh(true);
+  });
   async function write(data) {
     if (active.current) throw Error("Save in progress. Please wait.");
     if (!snapshot)

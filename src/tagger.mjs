@@ -86,12 +86,14 @@ export function predict(tokens, weights) {
   return spans;
 }
 export function assist(tokens, weights) {
-  const known = suggest(tokens);
+  return combine(suggest(tokens),predict(tokens,weights));
+}
+export function combine(known,context) {
   const occupied = new Set();
   for (const s of known) for (let i = s.from; i <= s.to; i++) occupied.add(i);
   return known
     .concat(
-      predict(tokens, weights).filter((s) => {
+      context.filter((s) => {
         for (let i = s.from; i <= s.to; i++) if (occupied.has(i)) return false;
         return true;
       }),

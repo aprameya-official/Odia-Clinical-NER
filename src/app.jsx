@@ -45,7 +45,7 @@ import { assist } from "./tagger.mjs";
 import checks from "./synthetic-check.json";
 import weights from "./weights.json";
 import {useVisitor} from "./visitor.jsx";
-import {evaluate,metricsCSV} from "./batch.mjs";
+import {evaluate,metricsCSV,reviewerChanges,applyReview} from "./batch.mjs";
 const suggest=(tokens)=>assist(tokens,weights);
 import results from "./results.json";
 import "./style.css";
@@ -177,6 +177,21 @@ function App() {
   }
   const { text, name, spans } = doc;
   const tokens = useMemo(() => tokenize(text), [text]);
+  const [review,setReview]=useState(null);
+  const [included,include]=useState(new Set());
+  const reviewId=useRef(0);
+  async function openReview(e){
+    const file=e.currentTarget.files[0];
+    if(!file)return;
+    const id=++reviewId.current;
+    e.currentTarget.value="";
+    warn("");setReview(null);include(new Set());
+    try{
+      if(file.size>2000000)throw Error("Choose an annotation file under 2 MB.");
+      const changes=reviewerChanges(doc,await file.text());
+      if(id===reviewId.current)setReview(changes);
+    }catch(err){if(id===reviewId.current)warn(err.message)}
+  }
   const [batch,setBatch]=useState(null);
   const [processing,processFiles]=useState(false);
   const [batchError,setBatchError]=useState("");
@@ -199,6 +214,7 @@ function App() {
   const entityText = ({ from, to }) =>
     text.slice(tokens[from].start, tokens[to].end);
   const close = () => {
+    reviewId.current++;setReview(null);include(new Set());
     setModal("");
     pick(null);
     warn("");
@@ -392,6 +408,7 @@ function App() {
             <div class="doc-tools" id="lab-actions" role="group" aria-label="Document tools" tabIndex={-1}>
               <button class="btn" onClick={()=>setModal("My documents")}><Database/>{tr("My documents","ମୋର ଦସ୍ତାବିଜ")}</button>
               <button class="btn primary" onClick={()=>setModal("Save document")}>{tr("Save document","ସଂରକ୍ଷଣ କରନ୍ତୁ")}</button>
+              <button class="btn compare-labels" onClick={()=>setModal("Compare annotations")}>{tr("Compare annotations","ଟୀକା ତୁଳନା କରନ୍ତୁ")}</button>
               <small>{busy?"Saving…":syncError?"Storage unavailable":!ready?"Connecting…":"Saved here for 30 days. Use fictional notes only."}</small>
             </div>
             {syncError&&<p role="alert">{syncError} <button class="btn" onClick={refresh}>Refresh</button></p>}
@@ -613,6 +630,29 @@ function App() {
             <p class="sub">Saves text and labels in your visitor library. Only use fictional notes.</p>
             {error&&<p role="alert">{error}</p>}
             <div class="actions"><button type="button" class="btn" onClick={close}>Cancel</button><button disabled={busy||!ready} class="btn primary">{busy?"Saving…":"Save to library"}</button></div></form>}
+          {modal==="Compare annotations"&&<>
+            <label class="import-file">Reviewer’s JSON for this note
+              <input type="file" accept=".json" aria-label="Reviewer JSON" onChange={openReview}/>
+            </label>
+            {error&&<p role="alert" class="error">{error}</p>}
+            {review&&<p role="status">{review.length?review.length+" differences · "+included.size+" selected":"Both annotations match."}</p>}
+            {!!review?.length&&<>
+              <div class="label-changes">{review.map(({span,replace},index)=>
+                <label key={index}>
+                  <input type="checkbox" checked={included.has(index)} onChange={()=>{
+                    const next=new Set(included);
+                    if(!next.delete(index))next.add(index);
+                    include(next);
+                  }}/>
+                  <span>{replace.length?replace.map(item=>entityText(item)+" ("+item.type+")").join(", "):"Unlabeled"}
+                    <b>{span?" → "+entityText(span)+" ("+span.type+")":" → Remove label"}</b>
+                  </span>
+                </label>)}</div>
+              <div class="actions"><button class="btn" onClick={close}>Cancel</button>
+                <button class="btn primary" disabled={!included.size} onClick={()=>load(applyReview(doc,review.filter((_,i)=>included.has(i))))}>Apply selected</button>
+              </div>
+            </>}
+          </>}
           {modal==="My documents"&&<>
            {!docs.length&&<p>No saved notes yet. Use Save document to add one.</p>}
            {docs.map(d=><div class="doc-item" key={d.name}>
