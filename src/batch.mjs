@@ -4,6 +4,11 @@ import {assist} from "./tagger.mjs";
 export function evaluate(files, weights) {
   if(!files.length || files.length>20) throw Error("Choose 1 to 20 files.");
   const documents=[];
+  const labels=new Map();
+  function bucket(label){
+    if(!labels.has(label))labels.set(label,{label,matches:0,missed:0,extra:0});
+    return labels.get(label);
+  }
   let matches=0, predicted=0, expected=0, reviewed=0;
   const key=s=>JSON.stringify([s.from,s.to,s.type]);
   for (const file of files){
@@ -16,14 +21,24 @@ export function evaluate(files, weights) {
       reviewed++;
       expected+=target.size;
       predicted+=spans.length;
-      matches+=spans.filter(s=>target.has(key(s))).length;
+      const found=new Set(spans.map(key));
+      for(const s of gold.spans)if(!found.has(key(s)))bucket(s.type).missed++;
+      for(const s of spans){
+        if(target.has(key(s))){matches++;bucket(s.type).matches++}
+        else bucket(s.type).extra++;
+      }
     }
     documents.push({name:file.name,text,entities:spans.map(s=>({
       start:tokens[s.from].start,end:tokens[s.to].end,label:s.type,
       text:text.slice(tokens[s.from].start,tokens[s.to].end)
     }))});
   }
-  return {documents,reviewed,matches,expected,predicted,
+  const byLabel=Array.from(labels.values(),row=>{
+    const {matches:m,missed,extra}=row;
+    return {...row,precision:m+extra?m/(m+extra):null,recall:m+missed?m/(m+missed):null,
+      f1:2*m/(2*m+extra+missed)};
+  }).sort((a,b)=>a.label.localeCompare(b.label));
+  return {documents,byLabel,reviewed,matches,expected,predicted,
     precision:predicted?matches/predicted:null, recall:expected?matches/expected:null,
     f1:predicted+expected?2*matches/(predicted+expected):null};
 }

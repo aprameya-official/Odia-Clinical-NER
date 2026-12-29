@@ -343,6 +343,13 @@ function App() {
                 {batch&&<div>
                   <p role="status">{batch.documents.length} processed · {batch.reviewed} reference files</p>
                   {!!batch.reviewed&&<p>Exact span and label matches · Precision {metric(batch.precision)} · Recall {metric(batch.recall)} · F1 {metric(batch.f1)}</p>}
+                  {batch.byLabel.length>0&&<details>
+                    <summary>Results by label</summary>
+                    {batch.byLabel.map(row=><p key={row.label}>
+                      <strong>{row.label}</strong> · {row.matches} matched · {row.missed} missed · {row.extra} extra<br/>
+                      Precision {metric(row.precision)} · Recall {metric(row.recall)} · F1 {metric(row.f1)}
+                    </p>)}
+                  </details>}
                   <button class="btn primary" onClick={()=>download("odia-batch.json",JSON.stringify(batch,null,2),"application/json")}>Download results</button>
                   <button class="btn" onClick={()=>setBatch(null)}>Clear results</button>
                 </div>}
