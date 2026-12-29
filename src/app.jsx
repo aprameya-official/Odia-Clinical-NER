@@ -1,3 +1,4 @@
+import "./reliability.js";
 import { render } from "preact";
 import { useState, useRef, useMemo, useEffect } from "preact/hooks";
 import {
@@ -339,16 +340,17 @@ function App() {
                 <summary>Batch annotation and evaluation <span>Up to 20 files</span></summary>
                 <p>Choose up to 20 fictional TXT notes or reviewed JSON annotations. Processing stays on this device. Only reviewed JSON counts toward the scores.</p>
                 <input type="file" multiple accept=".txt,.json" aria-label="Batch files" disabled={processing} onChange={runBatch}/>
+                {processing&&<p role="status">Reading files…</p>}
                 {batchError&&<p role="alert">{batchError}</p>}
                 {batch&&<div>
                   <p role="status">{batch.documents.length} processed · {batch.reviewed} reference files</p>
                   {!!batch.reviewed&&<p>Exact span and label matches · Precision {metric(batch.precision)} · Recall {metric(batch.recall)} · F1 {metric(batch.f1)}</p>}
                   {batch.byLabel.length>0&&<details>
                     <summary>Results by label</summary>
-                    {batch.byLabel.map(row=><p key={row.label}>
-                      <strong>{row.label}</strong> · {row.matches} matched · {row.missed} missed · {row.extra} extra<br/>
-                      Precision {metric(row.precision)} · Recall {metric(row.recall)} · F1 {metric(row.f1)}
-                    </p>)}
+                    <div class="batch-results">{batch.byLabel.map(row=><article key={row.label}>
+                      <strong>{row.label}</strong><span>{row.matches} matched · {row.missed} missed · {row.extra} extra</span>
+                      <small>Precision {metric(row.precision)} · Recall {metric(row.recall)} · F1 {metric(row.f1)}</small>
+                    </article>)}</div>
                   </details>}
                   <button class="btn primary" onClick={()=>download("odia-batch.json",JSON.stringify(batch,null,2),"application/json")}>Download results</button>
                   <button class="btn" onClick={()=>setBatch(null)}>Clear results</button>
