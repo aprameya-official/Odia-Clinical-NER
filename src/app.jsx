@@ -230,6 +230,7 @@ function App() {
   };
   const changeView = (i) => {
     setView(i);
+    requestAnimationFrame(()=>document.querySelector(".hero h1")?.focus({preventScroll:true}));
     window.scrollTo(0, 0);
   };
   function importText(value, format) {
@@ -276,6 +277,14 @@ function App() {
   const [entityQuery,setEntityQuery]=useState("");
   const matching=spans.filter(s=>(!filter||s.type===filter)&&
     (entityText(s)+" "+s.type+" "+lookup[s.type][1]).toLowerCase().includes(entityQuery.trim().toLowerCase()));
+  const jumpTo = (id) => {
+    const target=document.getElementById(id);
+    if(!target)return;
+    if(id==="batch-files")target.open=true;
+    const focus=id==="batch-files"?target.querySelector("summary"):target;
+    focus.focus({preventScroll:true});
+    target.scrollIntoView({block:"start"});
+  };
   const marked = [];
   let pos = 0;
   for (const s of spans) {
@@ -325,7 +334,7 @@ function App() {
             <p class="eyebrow">
               Odia <i /> Clinical NLP research
             </p>
-            <h1 lang={odia?"or":"en"}>{titles[view]}</h1>
+            <h1 tabIndex={-1} lang={odia?"or":"en"}>{titles[view]}</h1>
             <button class="lab-language" lang={odia?"en":"or"} onClick={()=>{
               language(!odia);
               try{localStorage.setItem("odia.controls",odia?"en":"or")}catch{/* Session only */}
@@ -344,7 +353,13 @@ function App() {
         </section>
         {view === 0 ? (
           <>
-            <details class="batch-panel">
+            <nav class="lab-jump" aria-label="Annotation tools" lang={odia?"or":"en"}>
+              <button onClick={()=>jumpTo("batch-files")}>{tr("Batch","ଫାଇଲ୍")}</button>
+              <button onClick={()=>jumpTo("clinical-note")}>{tr("Text","ପାଠ୍ୟ")}</button>
+              <button onClick={()=>jumpTo("entity-list")}>{tr("Entities","ସତ୍ତା")} <b>{matching.length}</b></button>
+              <button onClick={()=>jumpTo("lab-actions")}>{tr("Tools","ଉପକରଣ")}</button>
+            </nav>
+            <details class="batch-panel" id="batch-files">
                 <summary>{tr("Batch annotation and evaluation","ଏକାଧିକ ଫାଇଲ୍‌ର ଟୀକାକରଣ ଓ ମୂଲ୍ୟାଙ୍କନ")} <span>{tr("Up to 20 files","ସର୍ବାଧିକ ୨୦ଟି ଫାଇଲ୍")}</span></summary>
                 <p>Choose up to 20 fictional TXT notes or reviewed JSON annotations. Processing stays on this device. Only reviewed JSON counts toward the scores.</p>
                 <input type="file" multiple accept=".txt,.json" aria-label="Batch files" disabled={processing} onChange={runBatch}/>
@@ -374,7 +389,7 @@ function App() {
                   <button class="btn" onClick={()=>setBatch(null)}>{tr("Clear results","ଫଳାଫଳ ହଟାନ୍ତୁ")}</button>
                 </div>}
               </details>
-<div class="doc-tools">
+            <div class="doc-tools" id="lab-actions" role="group" aria-label="Document tools" tabIndex={-1}>
               <button class="btn" onClick={()=>setModal("My documents")}><Database/>{tr("My documents","ମୋର ଦସ୍ତାବିଜ")}</button>
               <button class="btn primary" onClick={()=>setModal("Save document")}>{tr("Save document","ସଂରକ୍ଷଣ କରନ୍ତୁ")}</button>
               <small>{busy?"Saving…":syncError?"Storage unavailable":!ready?"Connecting…":"Saved here for 30 days. Use fictional notes only."}</small>
@@ -433,7 +448,7 @@ function App() {
               </div>
             </div>
             <div class="workspace">
-              <section class="panel editor">
+              <section class="panel editor" id="clinical-note" tabIndex={-1} aria-label="Annotation editor">
                 <div class="between edithead wrap">
                   <div>
                     <h2>{tr("Clinical text","ଚିକିତ୍ସା ସମ୍ବନ୍ଧୀୟ ପାଠ୍ୟ")}</h2>
@@ -531,18 +546,20 @@ function App() {
                   </div>
                 </div>
               </section>
-              <section class="panel entities">
+              <section class="panel entities" id="entity-list" tabIndex={-1} aria-label="Entity search">
                 <div class="between">
                   <h2>
                     {filter ? lookup[filter][1] : "Entity list"}{" "}
-                    <small>
-                      {matching.length}
-                    </small>
+                    <small role="status" aria-atomic="true">{matching.length} / {spans.length}</small>
                   </h2>
                   <Tags size={18} />
                 </div>
                 <input type="search" class="entity-find" aria-label="Find an entity" placeholder={tr("Find text or label","ପାଠ୍ୟ ବା ଲେବେଲ୍ ଖୋଜନ୍ତୁ")} value={entityQuery} onInput={e=>setEntityQuery(e.currentTarget.value)}/>
-                <div class="entityscroll">
+                {(filter||entityQuery)&&<button class="entity-reset" onClick={()=>{
+                  setFilter("");setEntityQuery("");
+                  document.querySelector(".entity-find")?.focus({preventScroll:true});
+                }}>{tr("Clear search and filters","ଖୋଜା ଓ ଫିଲ୍ଟର୍ ହଟାନ୍ତୁ")}</button>}
+                <div class="entityscroll" key={filter+":"+entityQuery}>
                   {matching
                     .map((s) => (
                       <button
